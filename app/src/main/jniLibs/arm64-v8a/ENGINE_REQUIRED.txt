@@ -1,7 +1,0 @@
-ضع ملف Stockfish ARM64 هنا بالاسم libstockfish.so قبل البناء.
-المسار المتوقع:
-app/src/main/jniLibs/arm64-v8a/libstockfish.so
-
-يجب أن يكون الملف التنفيذي الذي فحصه المستخدم:
-ELF64 / AArch64 / ET_EXEC / Static / Android NDK r27c.
-لا تستدعِ System.loadLibrary لهذا الملف؛ التطبيق يشغله كعملية UCI مستقلة من nativeLibraryDir.
