@@ -67,7 +67,7 @@ public final class PoolCalibration {
     }
 
     private static PointF map(double[] h, double x, double y) {
-        double d = h[6] * x + h[7] * y + 1.0;
+        double d = h[6] * x + h[7] * y + (h.length > 8 ? h[8] : 1.0);
         if (Math.abs(d) < 1e-10) return new PointF(Float.NaN, Float.NaN);
         return new PointF((float)((h[0] * x + h[1] * y + h[2]) / d),
                 (float)((h[3] * x + h[4] * y + h[5]) / d));
