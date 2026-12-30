@@ -1,0 +1,109 @@
+name: V49 local pool overlay Android build
+
+on:
+  push:
+    branches:
+      - main
+      - feature/local-pool-screen-overlay
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install native test compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+      - name: Check JavaScript syntax
+        run: |
+          node --check app/src/main/assets/waiting_monitor_bridge.js
+      - name: Verify local overlay, physics and waiting notifications
+        run: |
+          node tools/test_local_overlay_v49.js
+          node tools/test_waiting_monitor_v31.js
+          node tools/test_native_parity.js
+
+  android-apk:
+    needs: contracts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-34" "build-tools;35.0.0" "ndk;27.2.12479018"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build ARM64 local Pool Engine
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+          SYSROOT="$TOOLCHAIN/sysroot"
+          JNI_INCLUDE="$JAVA_HOME/include"
+          JNI_PLATFORM="$JNI_INCLUDE/linux"
+          test -f "$JNI_INCLUDE/jni.h"
+          test -f "$JNI_PLATFORM/jni_md.h"
+          LIBDIR="app/src/main/jniLibs/arm64-v8a"
+          mkdir -p "$LIBDIR"
+          "$TOOLCHAIN/bin/clang++" \
+            --target=aarch64-linux-android23 \
+            -std=c++17 -O3 -fno-fast-math -ffp-contract=off \
+            -fPIC -shared -Wall -Wextra \
+            -I"$JNI_INCLUDE" -I"$JNI_PLATFORM" \
+            app/src/main/cpp/pool_engine.cpp \
+            app/src/main/cpp/native_bridge.cpp \
+            -o "$LIBDIR/libpoolengine.so"
+          cp "$SYSROOT/usr/lib/aarch64-linux-android/libc++_shared.so" "$LIBDIR/libc++_shared.so"
+          test -s "$LIBDIR/libpoolengine.so"
+          test -s "$LIBDIR/libc++_shared.so"
+      - name: Assemble debug APK
+        run: |
+          set -euo pipefail
+          sed -i '/^android\.aapt2FromMavenOverride=/d' gradle.properties
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          gradle --no-daemon :app:assembleDebug
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          APK_LIST="$(mktemp)"
+          trap 'rm -f "$APK_LIST"' EXIT
+          unzip -l "$APK" > "$APK_LIST"
+          grep -F 'lib/arm64-v8a/libpoolengine.so' "$APK_LIST"
+          grep -F 'lib/arm64-v8a/libc++_shared.so' "$APK_LIST"
+          if grep -Fq 'libstockfish.so' "$APK_LIST"; then
+            echo "Unexpected Stockfish engine remains packaged." >&2
+            exit 1
+          fi
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: asateer-local-pool-overlay-v49-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

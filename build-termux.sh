@@ -26,18 +26,7 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
-ENGINE="$ROOT/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
-if [ ! -s "$ENGINE" ]; then
-  echo "لم أجد محرك Stockfish المطلوب: $ENGINE" >&2
-  echo "انسخه قبل البناء إلى app/src/main/jniLibs/arm64-v8a/libstockfish.so" >&2
-  exit 1
-fi
-if [ "$(stat -c%s "$ENGINE")" -lt 20000000 ]; then
-  echo "حجم libstockfish.so أصغر من المتوقع؛ لن أستبدل الملف أو أعدّله." >&2
-  exit 1
-fi
-
-for asset in stockfish_ui.js waiting_monitor_bridge.js chess_move_adapter.js live_billiards_assist.js live_billiards_assist_bridge.js; do
+for asset in waiting_monitor_bridge.js; do
   if [ ! -s "$ROOT/app/src/main/assets/$asset" ]; then
     echo "ملف التطبيق مفقود: app/src/main/assets/$asset" >&2
     exit 1
@@ -45,16 +34,14 @@ for asset in stockfish_ui.js waiting_monitor_bridge.js chess_move_adapter.js liv
 done
 
 # فحص صياغة ملفات الربط قبل اختبارات المشروع.
-for js in stockfish_ui.js waiting_monitor_bridge.js chess_move_adapter.js live_billiards_assist.js live_billiards_assist_bridge.js; do
+for js in waiting_monitor_bridge.js; do
   node --check "$ROOT/app/src/main/assets/$js"
 done
 
 # اختبارات المحرك المحلي، تحميل الموقع المباشر، وجسور الألعاب والخدمات.
 echo "تشغيل اختبارات المحرك والجسور وتحميل الموقع المباشر..."
-node "$ROOT/tools/test_live_site_bridges_v46.js"
-node "$ROOT/tools/test_chess_move_adapter_v46.js"
+node "$ROOT/tools/test_local_overlay_v49.js"
 node "$ROOT/tools/test_native_parity.js"
-node "$ROOT/tools/test_local_pool_isolation.js"
 node "$ROOT/tools/test_waiting_monitor_v31.js"
 
 # بناء JNI مباشرة بواسطة clang++ الخاص بـ Termux.
@@ -130,7 +117,7 @@ fi
 APK_LIST="$(mktemp)"
 trap 'rm -f "$APK_LIST"' EXIT
 unzip -l "$APK" > "$APK_LIST"
-for lib in lib/arm64-v8a/libpoolengine.so lib/arm64-v8a/libc++_shared.so lib/arm64-v8a/libstockfish.so; do
+for lib in lib/arm64-v8a/libpoolengine.so lib/arm64-v8a/libc++_shared.so; do
   if ! grep -Fq "$lib" "$APK_LIST"; then
     echo "خطأ: الملف $lib غير موجود داخل APK." >&2
     exit 1
@@ -140,4 +127,4 @@ if grep -Fq 'assets/game_pool_assist_pro.html' "$APK_LIST"; then
   echo "خطأ: ملف HTML المحلي القديم ما زال مضمّناً داخل APK." >&2
   exit 1
 fi
-printf '\nنجح البناء: محركات البلياردو وC++ وStockfish مضمّنة، والصفحة الرئيسية تُحمّل من الموقع مباشرة دون HTML محلي.\n%s\n' "$APK"
+printf '\nنجح البناء: Pool Engine المحلي مضمّن، ومساعد البلياردو يعمل بطبقة MediaProjection مستقلة دون محرك شطرنج مضمّن.\n%s\n' "$APK"
