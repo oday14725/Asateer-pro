@@ -21,6 +21,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.Parcelable;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -45,6 +46,10 @@ public final class PoolOverlayService extends Service {
     private static final String KEY_CALIBRATION="table_quad";
 
     private WindowManager windowManager;
+    private DisplayManager displayManager;
+    private DisplayManager.DisplayListener displayListener;
+    private int captureWidth;
+    private int captureHeight;
     private PoolOverlayView drawingView;
     private TextView bubble;
     private WindowManager.LayoutParams drawingParams;
@@ -70,9 +75,19 @@ public final class PoolOverlayService extends Service {
             startForeground(NOTIFICATION_ID,notification);
         }
         windowManager=(WindowManager)getSystemService(WINDOW_SERVICE);
+        displayManager=(DisplayManager)getSystemService(DISPLAY_SERVICE);
+        displayListener=new DisplayManager.DisplayListener() {
+            @Override public void onDisplayAdded(int id) {}
+            @Override public void onDisplayRemoved(int id) {}
+            @Override public void onDisplayChanged(int id) {
+                if(id==android.view.Display.DEFAULT_DISPLAY && captureHandler!=null)
+                    captureHandler.post(PoolOverlayService.this::restartScreenReader);
+            }
+        };
         captureThread=new HandlerThread("AsateerPoolScreenCV");
         captureThread.start();
         captureHandler=new Handler(captureThread.getLooper());
+        if(displayManager!=null)displayManager.registerDisplayListener(displayListener,new Handler(Looper.getMainLooper()));
         addOverlayWindows();
     }
 
@@ -177,11 +192,37 @@ public final class PoolOverlayService extends Service {
         DisplayMetrics dm=new DisplayMetrics();
         windowManager.getDefaultDisplay().getRealMetrics(dm);
         int width=dm.widthPixels,height=dm.heightPixels;
+        captureWidth=width;captureHeight=height;
         imageReader=ImageReader.newInstance(width,height,PixelFormat.RGBA_8888,2);
         imageReader.setOnImageAvailableListener(this::onImageAvailable,captureHandler);
         virtualDisplay=projection.createVirtualDisplay("AsateerLocalPoolCapture",width,height,dm.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,imageReader.getSurface(),null,captureHandler);
         Log.i(TAG,"Local capture started at "+width+"x"+height);
+    }
+
+    private void restartScreenReader() {
+        if(projection==null||captureHandler==null)return;
+        DisplayMetrics dm=new DisplayMetrics();
+        windowManager.getDefaultDisplay().getRealMetrics(dm);
+        boolean sizeChanged=dm.widthPixels!=captureWidth||dm.heightPixels!=captureHeight;
+        try{if(virtualDisplay!=null)virtualDisplay.release();}catch(Exception ignored){}
+        virtualDisplay=null;
+        try{if(imageReader!=null)imageReader.close();}catch(Exception ignored){}
+        imageReader=null;
+        lastFrameAt=0;
+        try {
+            startScreenReader();
+            if(sizeChanged) {
+                calibration=null;
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove(KEY_CALIBRATION).apply();
+                if(drawingView!=null) {
+                    drawingView.setCalibration(null);
+                    beginCalibration();
+                }
+            }
+        } catch(Exception e) {
+            Log.e(TAG,"Could not resize local screen capture",e);
+        }
     }
 
     private void onImageAvailable(ImageReader reader) {
@@ -288,6 +329,9 @@ public final class PoolOverlayService extends Service {
     }
 
     @Override public void onDestroy() {
+        if(displayManager!=null&&displayListener!=null) {
+            try{displayManager.unregisterDisplayListener(displayListener);}catch(Exception ignored){}
+        }
         try{if(virtualDisplay!=null)virtualDisplay.release();}catch(Exception ignored){}
         virtualDisplay=null;
         try{if(imageReader!=null)imageReader.close();}catch(Exception ignored){}
