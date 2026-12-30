@@ -1,0 +1,52 @@
+ASATEER PRO V39 — فصل مساعد البلياردو محلياً (المرحلة 2)
+========================================================
+
+ما أضيف في هذه المرحلة:
+- شاشة مستقلة باسم LocalPoolActivity لمساعد البلياردو.
+- زر لفتح المساعد المحلي من شاشة التطبيق الرئيسية.
+- صفحة local_pool_assist.html وملفا المحرك pool_engine.js و pool_assist_preview.js داخل assets.
+- WebView المساعد المحلي مضبوط على setBlockNetworkLoads(true)، ولا يسمح بالتنقل إلى روابط خارجية.
+- لا يوجد في ملفات المساعد المحلي fetch أو WebSocket أو XMLHttpRequest أو أي عنوان موقع.
+- لم تتغير ملفات Stockfish ولا StockfishManager.
+- الإصدار 39 / 5.0-local-pool-stage2.
+
+تنبيه مهم عن نطاق الإنجاز:
+هذه نسخة فصل وتشغيل محلي لمحرك الفيزياء داخل JavaScript engine المدمج في Android WebView. لم يتم بعد تحويل المحرك إلى libpoolengine.so حقيقية عبر JNI/QuickJS، ولم تنفذ بعد MediaProjection أو اكتشاف الكرات تلقائياً من شاشة اللعبة أو Overlay فوق اللعبة. شاشة المرحلة الحالية تستخدم ترتيب كرات تجريبياً وتحسب المسارات محلياً. لا تدّعِ أنها تلتقط حالة المباراة الحقيقية بعد.
+
+المتطلبات السابقة للبناء:
+1) ملف libstockfish.so الأصلي ARM64 (أكثر من 20MB) يجب أن يبقى في:
+   app/src/main/jniLibs/arm64-v8a/libstockfish.so
+2) Android SDK يحتوي android-34 و Build Tools 35.0.0.
+3) Java 21 و Gradle.
+
+أوامر Termux:
+
+termux-setup-storage
+pkg install -y unzip nodejs-lts
+mkdir -p ~/asateer_v39
+unzip -o ~/storage/shared/Download/Asateer-Vision-Local-Stage2.zip -d ~/asateer_v39
+cd ~/asateer_v39
+
+export JAVA_HOME="$PREFIX/lib/jvm/java-21-openjdk"
+export PATH="$JAVA_HOME/bin:$PATH"
+export ANDROID_SDK_ROOT="$HOME/lib/android-sdk-9123335"
+
+pkg install -y gradle
+
+mkdir -p app/src/main/jniLibs/arm64-v8a
+cp ~/storage/shared/Download/alasateer/libstockfish.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+chmod 755 app/src/main/jniLibs/arm64-v8a/libstockfish.so
+
+for f in tools/test_*.js; do
+  echo "================================"
+  echo "Testing: $f"
+  node "$f" || exit 1
+done
+
+bash build-termux.sh
+
+mkdir -p ~/storage/shared/Download/alasateer
+cp app/build/outputs/apk/debug/app-debug.apk ~/storage/shared/Download/alasateer/Asateer-Pro-v39-LOCAL-POOL.apk
+
+ملاحظة:
+المساعد المحلي لا يرسل بياناته إلى الموقع، لكن التطبيق الأساسي يحتفظ بإذن INTERNET لأن واجهة اللعبة والشطرنج/خدمات الموقع الأصلية في MainActivity ما زالت تعمل عبر الإنترنت. WebView الخاص بالمساعد المحلي يحظر تحميل الشبكة مستقلاً.

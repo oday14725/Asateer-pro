@@ -1,0 +1,31 @@
+// Static contract tests for the V46 live-site adapters. Runtime needs a real WebView/session.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const root = path.resolve(__dirname, '..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const exists = p => fs.existsSync(path.join(root, p));
+const main = read('app/src/main/java/com/asateer/poolassist/MainActivity.java');
+const pool = read('app/src/main/assets/live_billiards_assist.js');
+const poolBridge = read('app/src/main/assets/live_billiards_assist_bridge.js');
+const chess = read('app/src/main/assets/chess_move_adapter.js');
+const stockfish = read('app/src/main/assets/stockfish_ui.js');
+const build = read('build-termux.sh');
+const gradle = read('app/build.gradle.kts');
+function ok(value, message) { if (!value) throw new Error('FAIL: ' + message); console.log('PASS: ' + message); }
+ok(main.includes('injectLiveBilliardsBridge(view)'), 'MainActivity injects the live billiards iframe bridge');
+ok(main.includes('JSONObject.quote(assistant)'), 'assistant source is safely quoted before parent-page injection');
+ok(pool.includes('AndroidPoolEngine.predict'), 'ported assistant calls the native JNI prediction engine');
+ok(pool.includes('function __poolAssistDraw(pred)') || pool.includes('__poolAssistDraw(__poolAssistPredict'), 'ported assistant renders native trajectories through the live drawGuide');
+ok(poolBridge.includes("iframe.bl-frame") && !poolBridge.includes('frame.srcdoc =') && !poolBridge.includes('frame.srcdoc='), 'bridge watches the platform billiards iframe without replacing the site document');
+ok(poolBridge.includes('doc.getElementById(\'scr-game\')') && poolBridge.includes('drawGuide'), 'bridge waits for the real billiards canvas/API before injection');
+ok(poolBridge.includes('poolAssistUi') && poolBridge.includes('paEightWarning'), 'live iframe receives the old assistant panel and 8-ball warning UI');
+ok(chess.includes('function playUci(uci)') && chess.includes('api.botAction(action)') && chess.includes("type: 'move'"), 'Stockfish UCI moves use the platform chess action API');
+ok(chess.includes('data-sq') && chess.includes('data-ch="promo"'), 'DOM board controls remain as a compatibility fallback');
+ok(stockfish.includes('playChessUci'), 'Stockfish UI uses the adapter contract');
+ok(main.includes('injectWaitingMonitorBridge(view)'), 'notification bridge remains injected');
+ok(!exists('app/src/main/assets/game_pool_assist_pro.html'), 'old local HTML remains outside Android assets');
+ok(build.includes('live_billiards_assist.js') && build.includes('chess_move_adapter.js'), 'Termux build validates the V46 live game assets');
+ok(build.includes('test_chess_move_adapter_v46.js'), 'Termux build runs the chess adapter runtime test');
+ok(/versionCode\s*=\s*47/.test(gradle), 'app version is V47');
+console.log('NOTE: these tests validate static source contracts, not actual online gameplay or notification delivery.');

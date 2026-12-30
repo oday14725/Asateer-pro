@@ -1,0 +1,33 @@
+أوامر بناء Asateer Vision V46 في Termux
+========================================
+
+1) فك المشروع:
+
+termux-setup-storage
+pkg update -y
+pkg install python zip clang nodejs-lts openjdk-21 gradle -y
+
+mkdir -p ~/asateer_v46
+unzip -o ~/storage/shared/Download/Asateer-Vision-Live-Site-V46.zip -d ~/asateer_v46
+cd ~/asateer_v46/poolassist_android_fixed_termux_v9
+
+2) انسخ ملف Stockfish الأصلي الذي تستخدمه:
+
+mkdir -p app/src/main/jniLibs/arm64-v8a
+cp ~/storage/shared/Download/alasateer/libstockfish.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+
+مهم: استخدم ملف libstockfish.so الأصلي arm64-v8a ولا تستبدله بمكتبة من مصدر مجهول.
+
+3) تأكد من تثبيت Android SDK Platform 34 و Build Tools 35.0.0 كما يطلب build-termux.sh.
+إذا كان SDK في مسار مختلف، اضبط ANDROID_SDK_ROOT قبل البناء.
+
+4) البناء:
+
+bash build-termux.sh
+
+5) انسخ APK بعد نجاح البناء:
+
+mkdir -p ~/storage/shared/Download/alasateer
+cp app/build/outputs/apk/debug/app-debug.apk ~/storage/shared/Download/alasateer/Asateer-Pro-V46.apk
+
+الاختبارات الآلية وفحوص الصياغة تعمل أثناء build-termux.sh. لا تعتبر APK جاهزاً إلا إذا انتهى الأمر بنجاح وظهر الملف أعلاه.

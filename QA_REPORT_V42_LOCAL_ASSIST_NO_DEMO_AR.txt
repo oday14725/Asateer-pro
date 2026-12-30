@@ -1,0 +1,13 @@
+تقرير فحص V42
+
+التغييرات:
+- إزالة زر المساعد المستقل من MainActivity.
+- إزالة LocalPoolActivity من التطبيق وAndroidManifest.xml.
+- إزالة local_pool_assist.html التجريبية.
+- الإبقاء على NativePoolEngine وعلى مساعد التوقع المدمج في صفحة المباراة.
+- تحديث versionCode إلى 42.
+
+اختبارات:
+- اختبار parity للمحرك الأصلي مقابل C++: يجب تشغيل tools/test_native_parity.js.
+- اختبار مسار JNI وإزالة الشاشة المستقلة واتصالات المباراة: tools/test_local_pool_isolation.js.
+- لم يتم في هذه البيئة بناء APK على هاتف Termux؛ يجب تشغيل build-termux.sh على الجهاز للتحقق النهائي من APK.

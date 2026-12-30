@@ -1,0 +1,13 @@
+تقرير فحص V41 — نسخة Termux المبسطة
+
+تم فحصه في بيئة التطوير:
+- PASS: مقارنة محرك C++ مع المرجع في 4 حالات اتجاه/قوة/دوران، بسماحية 1e-8.
+- PASS: اختبار أن صفحة المساعد المحلي لا تستخدم واجهات الشبكة وأن التوقعات الحية تمر إلى JNI.
+- PASS: تجميع مصدري C++ وJNI على بيئة المضيف باستخدام JNI headers للتحقق من سلامة الصياغة.
+- PASS: إزالة externalNativeBuild وndkVersion وطلب CMake SDK من إعداد Gradle.
+- PASS: جعل منشئ NativePoolEngine عاماً لأنه يُنشأ من MainActivity وLocalPoolActivity.
+
+لم يتم في بيئة التطوير هذه تنفيذ بناء Android ARM64 على Termux أو تثبيت APK على الهاتف.
+يقوم build-termux.sh ببناء ARM64 مباشرة بواسطة clang++ في Termux، ثم يتحقق من وجود
+libpoolengine.so وlibc++_shared.so وlibstockfish.so داخل APK. نتيجة البناء الفعلية تظهر
+بعد تشغيل السكربت على الهاتف.

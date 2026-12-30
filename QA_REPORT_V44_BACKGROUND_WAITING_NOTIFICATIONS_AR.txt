@@ -1,0 +1,12 @@
+تقرير V44 — فحص استعادة إشعارات الطاولات
+
+- تم استعادة WaitingTableMonitorService من قاعدة V42 ثم فصل كود Firebase friend-link منه.
+- المراقب يقرأ /api/platform/waiting باستخدام Authorization Bearer token فقط.
+- لا يوجد WebSocket إضافي في الخدمة.
+- تم استعادة AndroidWaitingMonitor bridge مع updateSession وclearSession وwaitingChanged فقط.
+- تم استعادة إذونات POST_NOTIFICATIONS وFOREGROUND_SERVICE وFOREGROUND_SERVICE_DATA_SYNC.
+- تم استعادة قناة waiting_table_alerts وقناة waiting_monitor_status.
+- تنظيف الترقية يحذف مفاتيح buddy_* وقناة friend_presence_alerts فقط، ولا يمسح token أو table_state أو إشعارات الطاولات العامة.
+- تم حذف BuddyPresenceManager ولم تُضف أي مكتبة Firebase.
+- تبقى توقعات البلياردو عبر AndroidPoolEngine/JNI ومحرك C++ والرسم على Canvas المحلي.
+- لم يُبن APK في بيئة إعداد الأرشيف؛ يلزم بناؤه في Termux حسب TERMUX_BUILD_V44_AR.txt.

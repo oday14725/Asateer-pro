@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(asateer_poolengine LANGUAGES CXX)
+add_library(poolengine SHARED pool_engine.cpp native_bridge.cpp)
+target_compile_features(poolengine PRIVATE cxx_std_17)
+target_compile_options(poolengine PRIVATE -O3 -fno-fast-math -ffp-contract=off -Wall -Wextra)

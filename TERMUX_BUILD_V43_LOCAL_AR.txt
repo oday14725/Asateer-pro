@@ -1,0 +1,27 @@
+بناء Asateer Vision V43 من Termux
+=================================
+
+1) فك الضغط:
+mkdir -p ~/asateer_v43
+unzip -o ~/storage/shared/Download/Asateer-Vision-Local-Stage6-V43.zip -d ~/asateer_v43
+cd ~/asateer_v43/poolassist_android_fixed_termux_v9
+
+2) انسخ مكتبة Stockfish الأصلية ARM64:
+mkdir -p app/src/main/jniLibs/arm64-v8a
+cp ~/storage/shared/Download/alasateer/libstockfish.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+
+3) ثبّت المتطلبات إن لم تكن موجودة:
+pkg install clang gradle nodejs-lts openjdk-21
+
+4) البناء:
+bash build-termux.sh
+
+5) انسخ APK:
+mkdir -p ~/storage/shared/Download/alasateer
+cp app/build/outputs/apk/debug/app-debug.apk ~/storage/shared/Download/alasateer/Asateer-Vision-V43.apk
+
+ملاحظات:
+- يجب تشغيل البناء على Termux ARM64 مع Android SDK Platform 34 وBuild Tools 35.0.0.
+- يبني السكربت libpoolengine.so محلياً من pool_engine.cpp وnative_bridge.cpp.
+- لا توجد إعدادات Firebase أو رمز ربط صديق في هذا الإصدار. بقي نظام إشعارات المنصة العامة المنفصل.
+- لم تعد خدمة مراقبة الانتظار الخلفية موجودة؛ اتصالات المباراة العادية فقط بقيت.

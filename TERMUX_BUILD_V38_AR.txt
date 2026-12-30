@@ -1,0 +1,46 @@
+ASATEER PRO V38 — أوامر البناء في Termux
+========================================
+
+1) نزّل Asateer-Pro-v38-TABLE-NODES-TERMUX.zip إلى Download ثم نفّذ:
+
+termux-setup-storage
+pkg install -y unzip nodejs-lts
+mkdir -p ~/asateer_v38
+unzip -o ~/storage/shared/Download/Asateer-Pro-v38-TABLE-NODES-TERMUX.zip -d ~/asateer_v38
+cd ~/asateer_v38
+
+2) إعداد Java وAndroid SDK (إذا كانت مضبوطة مسبقاً تخطَّ هذا القسم):
+
+export JAVA_HOME="$PREFIX/lib/jvm/java-21-openjdk"
+export PATH="$JAVA_HOME/bin:$PATH"
+export ANDROID_SDK_ROOT="$HOME/lib/android-sdk-9123335"
+
+إذا لم يكن Gradle مثبتاً:
+pkg install -y gradle
+
+3) نسخ محرك Stockfish ARM64 الخاص بك:
+
+mkdir -p app/src/main/jniLibs/arm64-v8a
+cp ~/storage/shared/Download/alasateer/libstockfish.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+chmod 755 app/src/main/jniLibs/arm64-v8a/libstockfish.so
+
+4) تشغيل الاختبارات:
+
+for f in tools/test_*.js; do
+  echo "================================"
+  echo "Testing: $f"
+  node "$f" || exit 1
+done
+
+5) بناء APK:
+
+bash build-termux.sh
+
+6) نسخ APK إلى Download/alasateer:
+
+mkdir -p ~/storage/shared/Download/alasateer
+cp app/build/outputs/apk/debug/app-debug.apk ~/storage/shared/Download/alasateer/Asateer-Pro-v38-TABLE-NODES.apk
+
+الإصدار: versionCode 38 / versionName 4.9-table-node-routing.
+هذا تحديث فوق V37 بنفس applicationId، ولا يلزم حذف بيانات التطبيق.
+ملف libstockfish.so غير مضمن بالحزمة؛ يجب نسخه قبل البناء.

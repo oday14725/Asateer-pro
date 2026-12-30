@@ -1,0 +1,26 @@
+QA REPORT — ASATEER PRO V38
+===========================
+
+Source base:
+- The embedded game HTML in the supplied V37 ZIP was byte-identical to game_pool_assist_pro.html used for the previously successful R6Nodes patch.
+- Applied the exact patched HTML from the previous successful output.
+
+Expected changes:
+- Added R6Nodes routing module.
+- Added request path routing for table-specific action/leave/resume/invite APIs.
+- Added node-aware join/current flow and table-node WebSocket synchronization.
+- Updated app version metadata to versionCode 38 / versionName 4.9-table-node-routing.
+
+Preservation checks:
+- Game engine source is unchanged relative to the previously successful patched HTML output.
+- Notice-related source is unchanged relative to the previously successful patched HTML output.
+- Android Java files, manifest, native bridge assets, and Stockfish manager are unchanged from supplied V37 project.
+
+Automated checks:
+- All tools/test_*.js scripts are run in the authoring environment before release packaging.
+- Inline HTML JavaScript syntax is checked separately.
+
+Limitations:
+- No Android APK is built in this environment.
+- ARM64 libstockfish.so and the local Android SDK must be supplied/configured in Termux.
+- Live server/two-device behavior must be confirmed on-device.

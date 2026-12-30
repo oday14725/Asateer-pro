@@ -1,0 +1,63 @@
+ASATEER PRO V40 — محرك البلياردو Native عبر JNI
+================================================
+
+ما تغير:
+- نُقلت محاكاة البلياردو من JavaScript Preview إلى C++ Native داخل libpoolengine.so.
+- أُضيف JNI bridge باسم NativePoolEngine، ويستقبل إحداثيات الكرات والضربة والدوران كبيانات محلية.
+- مود المسارات داخل صفحة اللعبة يستدعي AndroidPoolEngine.predict، ولا يشغّل Physics.Simulation لحساب التوقع.
+- نتائج المسارات ونقاط التوقف تعود إلى JavaScript للعرض فقط.
+- أمر تنفيذ الضربة الفعلية في المباراة لم يتغير؛ اتصال اللعبة الأساسي يبقى كما كان.
+- شاشة LocalPoolActivity التجريبية تستدعي المكتبة نفسها.
+- ملفات JavaScript الأصلية محفوظة في tools/reference لاختبارات المقارنة فقط، وليست ضمن assets ولا تستخدمها واجهة المساعد.
+- لم تتغير ملفات Stockfish أو محركه.
+
+اختبار التطابق:
+- اختبار C++ على بيئة التطوير مقابل مرجع V38 في 4 حالات قوة/اتجاه/دوران.
+- تطابق بنيوي وعددي حتى سماحية 1e-8 في الاختبارات الأربع.
+- هذا اختبار محلي للمحرك الأساسي وليس بعد اختباراً شاملاً لكل أوضاع المباراة.
+
+المتطلبات:
+- Termux + Java 21 + Gradle.
+- Android SDK: platform android-34 و Build Tools 35.0.0.
+- Android NDK 27.2.12479018 و CMake 3.22.1.
+- ملف libstockfish.so الأصلي ARM64 (أكثر من 20MB) يبقى مطلوباً كما هو.
+- clang++ مطلوب لتشغيل اختبار التكافؤ على Termux.
+
+أوامر البناء:
+
+termux-setup-storage
+pkg install -y unzip nodejs-lts clang gradle
+
+mkdir -p ~/asateer_v40
+unzip -o ~/storage/shared/Download/Asateer-Vision-Local-Stage3.zip -d ~/asateer_v40
+cd ~/asateer_v40
+
+export JAVA_HOME="$PREFIX/lib/jvm/java-21-openjdk"
+export PATH="$JAVA_HOME/bin:$PATH"
+export ANDROID_SDK_ROOT="$HOME/lib/android-sdk-9123335"
+
+# إذا لم يكن sdkmanager ضمن PATH، استخدم مساره داخل cmdline-tools.
+SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+"$SDKMANAGER" --install "platforms;android-34" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+mkdir -p app/src/main/jniLibs/arm64-v8a
+cp ~/storage/shared/Download/alasateer/libstockfish.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+chmod 755 app/src/main/jniLibs/arm64-v8a/libstockfish.so
+
+# اختبارات تطابق محرك C++ مع مرجع V38 واختبار عزل المساعد عن الشبكة.
+node tools/test_native_parity.js
+node tools/test_local_pool_isolation.js
+
+bash build-termux.sh
+
+mkdir -p ~/storage/shared/Download/alasateer
+cp app/build/outputs/apk/debug/app-debug.apk \
+  ~/storage/shared/Download/alasateer/Asateer-Pro-v40-NATIVE-POOL.apk
+
+# تأكيد أن المكتبة الأصلية موجودة داخل APK.
+unzip -l ~/storage/shared/Download/alasateer/Asateer-Pro-v40-NATIVE-POOL.apk | grep libpoolengine.so
+
+ملاحظة:
+- مساعد البلياردو لا يرسل إحداثيات الكرات أو نتائج التوقع إلى الموقع؛ يستدعي JNI محلياً.
+- التطبيق الأساسي ما زال يحتفظ بإذن INTERNET لخدمات المباراة والشطرنج الأصلية.
+- هذا الإصدار لا يزال يعتمد على إحداثيات حالة اللعبة المتاحة محلياً في صفحة اللعبة؛ لا يتضمن التقاط شاشة مستقل أو تعرفاً بصرياً.

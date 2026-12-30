@@ -1,0 +1,30 @@
+أوامر بناء Asateer Pro v26 على Termux
+
+1) فك الضغط والدخول للمشروع:
+
+termux-setup-storage
+mkdir -p ~/asateer_v26
+unzip -o ~/storage/shared/Download/Asateer-Pro-v26-Critical-Guard-WALL-DEFENSE-AI.zip -d ~/asateer_v26
+cd ~/asateer_v26/poolassist_android_fixed_termux_v9
+
+2) وضع مكتبة Stockfish ARM64 اللازمة لجزء الشطرنج (استخدم نفس الملف الذي كان يعمل معك سابقاً):
+
+mkdir -p app/src/main/jniLibs/arm64-v8a
+cp ~/storage/shared/Download/alasateer/libstockfish.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+
+3) فحص محرك الطاولة اختيارياً قبل البناء (يتطلب Node.js):
+
+node tools/test_backgammon_v26.js
+
+4) البناء ونسخ APK إلى مجلد Download:
+
+chmod +x build-termux.sh
+bash build-termux.sh
+mkdir -p ~/storage/shared/Download/alasateer
+cp app/build/outputs/apk/debug/app-debug.apk ~/storage/shared/Download/alasateer/Asateer-Pro-v26-Critical-Guard.apk
+
+ملاحظات:
+- يجب أن يكون Gradle وAndroid SDK مثبتين كما في بيئة البناء السابقة.
+- build-termux.sh يتحقق من android-34 وBuild Tools 35.0.0، ويحتاج ملف libstockfish.so صالحاً بحجم لا يقل عن 20MB.
+- لم أضمّن libstockfish.so داخل ZIP؛ انسخه من مسارك الحالي كما في الأمر أعلاه.
+- يحافظ التطبيق على applicationId نفسه وversionCode=26، لذا يفترض أن يثبت كتحديث فوق v25.

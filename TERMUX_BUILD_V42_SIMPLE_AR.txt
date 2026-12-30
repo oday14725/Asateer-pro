@@ -1,0 +1,24 @@
+أوامر بناء Asateer Vision V42 من Termux
+
+1) فك الضغط:
+mkdir -p ~/asateer_v42
+unzip -o ~/storage/shared/Download/Asateer-Vision-Local-Stage5-V42.zip -d ~/asateer_v42
+cd ~/asateer_v42/poolassist_android_fixed_termux_v9
+
+2) وضع محرك الشطرنج الأصلي في مكانه (لا تستبدله بمحرك آخر):
+mkdir -p app/src/main/jniLibs/arm64-v8a
+cp ~/storage/shared/Download/alasateer/libstockfish.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+
+3) البناء:
+bash build-termux.sh
+
+4) نسخ APK النهائي:
+mkdir -p ~/storage/shared/Download/alasateer
+cp app/build/outputs/apk/debug/app-debug.apk ~/storage/shared/Download/alasateer/Asateer-Pro-v42.apk
+
+ملاحظات:
+- نفس أسلوب البناء المباشر من Termux؛ لا يحتاج CMake أو NDK SDK.
+- تم حذف زر وشاشة المساعد التجريبي المستقل فقط.
+- مساعد التوقع داخل مباراة البلياردو ما زال يستعمل libpoolengine.so.
+- libstockfish.so لا يُعدّل.
+- يجب أن ينجح الاختباران داخل build-termux.sh قبل بناء APK.

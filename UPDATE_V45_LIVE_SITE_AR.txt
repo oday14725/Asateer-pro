@@ -1,0 +1,14 @@
+ASATEER VISION V45 — فتح الموقع الحي بدلاً من HTML محلي
+
+- أُلغي اعتراض طلب Main Frame الذي كان يعيد app/src/main/assets/game_pool_assist_pro.html.
+- أصبح WebView يفتح عنوان الموقع الحي مباشرة: https://alasatergames.com/platform/?src=app.
+- بقيت جسور AndroidPoolEngine وAndroidStockfish وAndroidWaitingMonitor.
+- بقي محرك البلياردو C++/JNI وStockfish وخدمة إشعارات طاولات الانتظار العامة.
+- بقي حقن stockfish_ui.js وwaiting_monitor_bridge.js بعد تحميل صفحات النطاق الأول.
+- نُقل HTML القديم إلى tools/reference/legacy_game_pool_assist_v44.html كمرجع اختبارات فقط؛ لا يُحمّل ولا يُضمّن في APK.
+- versionCode أصبح 45.
+
+تنبيه توافق ضروري:
+كان ربط واجهة مساعد البلياردو بالمحرك ورسم المسارات موجوداً داخل HTML القديم. وجود المكتبة والجسر وحدهما لا يعيد الواجهة إلى الموقع الحي؛ يجب مواءمة JavaScript الموقع الحالي ليستدعي AndroidPoolEngine.predict ويرسم الناتج. وحقن Stockfish يعتمد على استمرار واجهة window.__trix وplayChessUci و.ch-stage. والإشعارات تعتمد على poker_token و__room وplatform:waiting و__wtOpen. لم تتوفر شيفرة الموقع الحية للتحقق من هذه الواجهات.
+
+- بوتات تركس/الطاولة وواجهة مساعد البلياردو كانت ضمن JavaScript المضمّن في الصفحة القديمة؛ لم تعد تُحمّل في V45، وتحتاج نقل تكاملها إلى JavaScript الموقع الحي قبل اعتبارها متاحة.

@@ -1,0 +1,42 @@
+أوامر بناء Asateer Pro V30 — Billiards User First Break
+
+1) انسخ ZIP إلى Download ثم نفّذ:
+
+termux-setup-storage
+mkdir -p ~/asateer_v30
+unzip -o ~/storage/shared/Download/Asateer-Pro-v30-BILLIARDS-USER-FIRST-BREAK.zip -d ~/asateer_v30
+cd ~/asateer_v30/poolassist_android_fixed_termux_v9
+
+2) انسخ محرك Stockfish ARM64 المطلوب لبناء التطبيق:
+
+mkdir -p app/src/main/jniLibs/arm64-v8a
+cp ~/storage/shared/Download/alasateer/libstockfish.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+
+ملاحظة: يجب أن يكون ملف libstockfish.so صحيحاً لمعمارية arm64-v8a وحجمه 20MB على الأقل. وهو مطلوب لمكوّن الشطرنج وبناء التطبيق، وليس مسؤولاً عن ضربة البلياردو.
+
+3) شغّل اختبارات JavaScript (يتطلب Node.js):
+
+node tools/test_billiards_first_break_v30.js
+node tools/test_backgammon_v26.js
+node tools/test_backgammon_v27.js
+node tools/test_backgammon_v28.js
+node tools/test_backgammon_v29.js
+
+4) البناء:
+
+bash build-termux.sh
+
+5) انسخ APK الناتج:
+
+mkdir -p ~/storage/shared/Download/alasateer
+cp app/build/outputs/apk/debug/app-debug.apk ~/storage/shared/Download/alasateer/Asateer-Pro-v30-BILLIARDS-USER-FIRST-BREAK.apk
+
+متطلبات build-termux.sh:
+- Gradle مثبت في Termux.
+- Android SDK يحتوي android-34.
+- Android Build Tools 35.0.0.
+- ملف libstockfish.so صالح بحجم 20MB أو أكثر.
+
+الإصدار: versionCode 29، versionName 4.0-billiards-user-first-break.
+
+مهم: V30 تجعل المستخدم يبدأ دائماً في مسار المباريات المحلية التي ينشئها PoolGame/playMatch. أما الطاولات الحية التي تستقبل state من الخادم فتحتاج إلى تعديل من جهة الخادم لفرض ضربة البداية للمستخدم.

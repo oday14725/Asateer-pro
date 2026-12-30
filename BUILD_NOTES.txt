@@ -1,0 +1,9 @@
+Asateer Vision V45 — build notes
+================================
+
+- Android package/application ID remains com.asateer.poolassist.local (separate from the supplied original TWA APK package).
+- MainActivity loads https://alasatergames.com/platform/?src=app directly in WebView.
+- No local main-frame HTML interception remains; the old V44 page is a tools/reference test fixture and is not packaged into the app.
+- NativePoolEngine still exposes the local C++ predictor through JNI. The live website must call the AndroidPoolEngine JavaScript bridge and render its result to reactivate the old billiards overlay; the old HTML contained that integration and is no longer loaded.
+- Stockfish and public waiting-table notifications remain as separate injected JS/native services. Their operation depends on the website keeping the expected JS/storage contracts documented in README_V45_LIVE_SITE_AR.txt.
+- V45 uses versionCode 45. Build on ARM64 Termux with Java 21, Gradle, Node.js, clang, Android SDK Platform 34, Build Tools 35.0.0, and the original ARM64 libstockfish.so.

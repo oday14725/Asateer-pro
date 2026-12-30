@@ -1,0 +1,11 @@
+أوامر بناء Asateer Vision V45 في Termux
+
+mkdir -p ~/asateer_v45
+unzip -o ~/storage/shared/Download/Asateer-Vision-Remote-Site-V45.zip -d ~/asateer_v45
+cd ~/asateer_v45/poolassist_android_fixed_termux_v9
+mkdir -p app/src/main/jniLibs/arm64-v8a
+cp ~/storage/shared/Download/alasateer/libstockfish.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+bash build-termux.sh
+cp app/build/outputs/apk/debug/app-debug.apk ~/storage/shared/Download/alasateer/Asateer-Vision-V45.apk
+
+يتطلب ARM64 وJava 21 وGradle وNode.js وclang وAndroid SDK Platform 34 وBuild Tools 35.0.0.

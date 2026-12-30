@@ -1,0 +1,22 @@
+تقرير فحص V43
+=============
+
+التحقق من الكود:
+- Firebase Friend Link: تمت إزالة المدير وواجهة الربط ومسار الحضور وملفات إعداد قاعدة بيانات الربط.
+- Firebase Cloud Messaging لإشعارات المنصة العامة باقٍ كميزة منفصلة، ولا يستخدمه المساعد أو المحرك المحلي.
+- Android waiting monitor: أزيلت خدمة الخلفية والجسر وعمليات polling التابعة لها؛ ويوقف MainActivity الخدمة القديمة ويمسح SharedPreferences/الإشعارات القديمة عند التحديث.
+- Android permissions: بقيت INTERNET وACCESS_NETWORK_STATE وPOST_NOTIFICATIONS لخدمات المنصة العامة؛ أزيلت صلاحيات foreground service.
+- Native prediction: تستدعي صفحة المباراة AndroidPoolEngine.predict() عبر JNI، ويستدعي الجسر asateer::predict() داخل pool_engine.cpp.
+- Drawing: يرسم __poolAssistDraw نقاط المسارات المستلمة من JNI على Canvas، دون طلب HTTP.
+- Diagnostics: أزيل طلب الأداء الاختياري HEAD /download/Alasater-Games.apk?blp=.
+- Normal gameplay: بقيت طلبات API واتصال WebSocket الخاص بالمباراة ورسائل billiards_shot.
+
+الاختبارات المنفذة:
+- node tools/test_native_parity.js — PASS، أربع حالات، tolerance 1e-8.
+- node tools/test_local_pool_isolation.js — PASS.
+- node tools/test_billiards_first_break_v30.js وtools/test_table_nodes_v38.js واختبارات Backgammon V26–V29 — PASS.
+- 30 كتلة JavaScript مضمّنة غير فارغة اجتازت فحص صياغة Node.js.
+
+حدود الاختبار:
+- لم يتم بناء APK أو اختبار مباراة حية على هاتف Android ضمن هذه البيئة.
+- يلزم توفير libstockfish.so الأصلية ARM64 والبيئة الموضحة في README_V43_LOCAL_BILLIARDS_AR.txt.

@@ -1,0 +1,12 @@
+Asateer Pro V29 – Directional Attack-Lane AI
+=============================================
+
+- Fixed the visual strategy map for the no-hit race board.
+- Side 0 / White attack corridor: points 12–17 (upper-right half).
+- Side 1 / Black mirrored attack corridor: points 6–11 (lower-right half).
+- Added corridor-aware development scoring and directional prime multipliers.
+- Reduced the strategic value of 4/5/6-point runs in the player's own start quadrant when they do not obstruct the opponent's route.
+- Retained V26 critical-guard and breach forecasting, V27 prime closure, and V28 balanced deployment.
+- Added V29 directionality and move-choice regression tests.
+
+The app's move legality and server-authoritative action bridge are unchanged.

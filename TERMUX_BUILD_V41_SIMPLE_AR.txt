@@ -1,0 +1,39 @@
+ASATEER PRO V41 — أوامر Termux المبسطة
+======================================
+
+هذا الإصدار يحل مشكلة CMake داخل Android SDK التي كانت تظهر في Termux.
+
+ما تغير في طريقة البناء:
+- لم يعد Gradle يشغّل externalNativeBuild أو CMake أو NDK من Android SDK.
+- build-termux.sh يبني libpoolengine.so مباشرة بواسطة clang++ الموجود في Termux.
+- يضمّن libc++_shared.so اللازمة لمحرك C++ بجانب libpoolengine.so.
+- Gradle يضمّن المكتبات الجاهزة من app/src/main/jniLibs/arm64-v8a فقط.
+- لا يغيّر libstockfish.so أو كود محرك الشطرنج؛ يجب نسخ ملفك الأصلي قبل البناء.
+
+المطلوب مرة واحدة في Termux:
+  termux-setup-storage
+  pkg install -y unzip nodejs-lts clang gradle openjdk-21
+
+يجب أن يكون Android SDK قد سبق تجهيزه وفيه:
+  platforms/android-34
+  build-tools/35.0.0
+
+الأوامر المعتادة:
+
+  mkdir -p ~/asateer_v41_simple
+  unzip -o ~/storage/shared/Download/Asateer-Vision-Local-Stage4-Simple-Termux.zip -d ~/asateer_v41_simple
+  cd ~/asateer_v41_simple/poolassist_android_fixed_termux_v9
+
+  mkdir -p app/src/main/jniLibs/arm64-v8a
+  cp ~/storage/shared/Download/alasateer/libstockfish.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+
+  bash build-termux.sh
+
+  cp app/build/outputs/apk/debug/app-debug.apk ~/storage/shared/Download/alasateer/Asateer-Pro-v41-Compact.apk
+
+ملاحظات:
+- لا تحتاج إلى تنزيل CMake أو NDK من sdkmanager لهذا الإصدار.
+- build-termux.sh يجري اختبارات محرك C++ وعزل صفحة المساعد، ثم يبني مكتبة JNI ثم APK.
+- هذه الحزمة مخصصة لـ Termux على ARM64 (aarch64).
+- ملف Stockfish يُنسخ كما هو ولا تتم إعادة بنائه أو استبداله.
+- توقعات البلياردو تُحسب محلياً بواسطة JNI؛ اتصال المباراة وأمر تنفيذ الضربة الفعلية يبقيان كما كانا.

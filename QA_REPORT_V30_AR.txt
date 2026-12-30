@@ -1,0 +1,25 @@
+تقرير اختبارات Asateer Pro V30 — ضربة البداية للمستخدم
+
+النتيجة: جميع الاختبارات الآلية المدرجة نجحت.
+
+اختبار البلياردو V30:
+PASS — المقعد 0 معرف كمقعد المستخدم صاحب ضربة البداية.
+PASS — إعداد المباراة المباشرة وإعداد matchReady يستخدمان ثابت المقعد 0.
+PASS — playMatch ينشئ الحالة بواسطة Rules8.create(0) ولا يثبت ft=1.
+PASS — رسالة البداية تعرض «أنت بتكسر» عندما يكون turn=0.
+PASS — canAct ما زال يتيح التحكم للمقعد 0 فقط.
+PASS — botThink ما زال يعمل للمقعد 1، فلا ينقلب تعريف المستخدم والخصم.
+PASS — محرك Rules8.create(0) يعطي turn=0 مع isBreak=true وballInHand=true وkitchen=true.
+PASS — الفاول/عدم لمس أي كرة في الكسرة ينقل الدور إلى المقعد 1.
+PASS — إدخال كرة هدف على الكسرة دون فاول يجعل المستخدم يحتفظ بالدور.
+PASS — حالة المباراة الحية القادمة من الخادم state=m.state لا يتم تعديل turn فيها محلياً.
+
+اختبارات الانحدار للطاولة السابقة:
+PASS — tools/test_backgammon_v26.js
+PASS — tools/test_backgammon_v27.js
+PASS — tools/test_backgammon_v28.js
+PASS — tools/test_backgammon_v29.js
+
+ملاحظات:
+- هذه اختبارات كود وقواعد محلية، وليست مباراة حية مع الخادم.
+- لم يتم تنفيذ بناء Android APK في هذه البيئة؛ يحتاج ذلك إلى Android SDK وBuild Tools وملف libstockfish.so ARM64 الذي يستخدمه المشروع.
