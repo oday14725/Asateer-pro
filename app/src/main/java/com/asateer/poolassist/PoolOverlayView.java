@@ -150,8 +150,6 @@ public final class PoolOverlayView extends View {
                 paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3.0f);
                 paint.setColor(withAlpha(color,235));
                 canvas.drawCircle(p.x,p.y,r,paint);
-                paint.setStrokeWidth(1.1f);paint.setColor(0xeeffffff);
-                canvas.drawCircle(p.x,p.y,r-3.1f,paint);
             } else {
                 paint.setStyle(Paint.Style.FILL);paint.setColor(withAlpha(color,id==0?58:115));
                 canvas.drawCircle(p.x,p.y,r,paint);
