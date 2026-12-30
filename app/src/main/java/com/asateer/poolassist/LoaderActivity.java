@@ -60,7 +60,7 @@ public final class LoaderActivity extends Activity {
         note.setPadding(0,dp(12),0,dp(18));
         content.addView(note,new LinearLayout.LayoutParams(-1,-2));
 
-        Button chess=button("فتح وضع الشطرنج الحالي");
+        Button chess=button("فتح منصة الأساطير للعب العادي");
         chess.setOnClickListener(v->startActivity(new Intent(this,MainActivity.class)));
         content.addView(chess,buttonLayout());
 
