@@ -42,5 +42,16 @@ public final class NativePoolEngine {
         }
     }
 
+    /** Direct in-process API used by the independent screen-overlay service. */
+    public static String predictLocal(double[] balls, double dx, double dy,
+                                      double power, double spinX, double spinY) {
+        if (!loaded) return "{\"error\":\"libpoolengine.so غير موجودة أو تعذر تحميلها\"}";
+        if (balls == null || balls.length < 6 || balls.length % 6 != 0 || balls.length > 96)
+            return "{\"error\":\"invalid local ball array\"}";
+        for (double value : balls) if (!Double.isFinite(value))
+            return "{\"error\":\"non-finite ball coordinate\"}";
+        return predictNative(balls, dx, dy, power, spinX, spinY);
+    }
+
     @JavascriptInterface public boolean isAvailable() { return loaded; }
 }
