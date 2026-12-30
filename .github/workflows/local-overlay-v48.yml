@@ -3,7 +3,9 @@ name: V48 local overlay verification
 on:
   push:
     branches:
+      - main
       - feature/local-pool-screen-overlay
+  workflow_dispatch:
   pull_request:
     branches:
       - main
