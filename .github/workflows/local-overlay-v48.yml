@@ -1,0 +1,114 @@
+name: V48 local overlay verification
+
+on:
+  push:
+    branches:
+      - feature/local-pool-screen-overlay
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    outputs:
+      stockfish: ${{ steps.engine.outputs.available }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install native test compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+      - name: Check JavaScript syntax
+        run: |
+          node --check app/src/main/assets/chess_move_adapter.js
+          node --check app/src/main/assets/stockfish_ui.js
+          node --check app/src/main/assets/waiting_monitor_bridge.js
+      - name: Verify local overlay and unchanged chess contracts
+        run: |
+          node tools/test_local_overlay_v48.js
+          node tools/test_chess_move_adapter_v46.js
+          node tools/test_waiting_monitor_v31.js
+          node tools/test_native_parity.js
+      - name: Detect required Stockfish executable
+        id: engine
+        run: |
+          if [ -s app/src/main/jniLibs/arm64-v8a/libstockfish.so ]; then
+            echo "available=present" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=missing" >> "$GITHUB_OUTPUT"
+            echo "::notice::Android APK build skipped: app/src/main/jniLibs/arm64-v8a/libstockfish.so is not present. The chess engine will not be replaced or disabled."
+          fi
+
+  android-apk:
+    needs: contracts
+    if: needs.contracts.outputs.stockfish == 'present'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-34" "build-tools;35.0.0" "ndk;27.2.12479018"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build ARM64 local Pool Engine
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+          SYSROOT="$TOOLCHAIN/sysroot"
+          JNI_MD="$(dirname "$(find "$SYSROOT/usr/include" -name jni_md.h -print -quit)")"
+          LIBDIR="app/src/main/jniLibs/arm64-v8a"
+          mkdir -p "$LIBDIR"
+          "$TOOLCHAIN/bin/clang++" \
+            --target=aarch64-linux-android23 \
+            -std=c++17 -O3 -fno-fast-math -ffp-contract=off \
+            -fPIC -shared -Wall -Wextra \
+            -I"$SYSROOT/usr/include" -I"$JNI_MD" \
+            app/src/main/cpp/pool_engine.cpp \
+            app/src/main/cpp/native_bridge.cpp \
+            -o "$LIBDIR/libpoolengine.so"
+          cp "$SYSROOT/usr/lib/aarch64-linux-android/libc++_shared.so" "$LIBDIR/libc++_shared.so"
+          test -s "$LIBDIR/libstockfish.so"
+          chmod +x "$LIBDIR/libstockfish.so"
+      - name: Assemble debug APK
+        run: |
+          set -euo pipefail
+          sed -i '/^android\.aapt2FromMavenOverride=/d' gradle.properties
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          gradle --no-daemon :app:assembleDebug
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -l "$APK" | grep -F 'lib/arm64-v8a/libpoolengine.so'
+          unzip -l "$APK" | grep -F 'lib/arm64-v8a/libc++_shared.so'
+          unzip -l "$APK" | grep -F 'lib/arm64-v8a/libstockfish.so'
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: asateer-local-pool-overlay-v48-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
