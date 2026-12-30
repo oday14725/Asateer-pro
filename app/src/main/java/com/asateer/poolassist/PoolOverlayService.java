@@ -10,7 +10,6 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
-import android.graphics.PointF;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
@@ -26,7 +25,7 @@ import android.os.Parcelable;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
-import android.view.View;
+import android.content.res.Configuration;
 import android.view.WindowManager;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -116,6 +115,7 @@ public final class PoolOverlayService extends Service {
             calibration=value;
             getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(KEY_CALIBRATION,value.serialize()).apply();
             setDrawingTouchEnabled(false);
+            if(bubble!=null)bubble.setVisibility(android.view.View.VISIBLE);
             Toast.makeText(this,"تم حفظ معايرة طاولة البلياردو محلياً",Toast.LENGTH_SHORT).show();
         });
 
@@ -124,7 +124,7 @@ public final class PoolOverlayService extends Service {
                 |WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                 |WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                 |WindowManager.LayoutParams.FLAG_SECURE;
-        drawingParams=new WindowManager.LayoutParams(dm.widthPixels,dm.heightPixels,
+        drawingParams=new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT,
                 overlayType(),drawFlags,PixelFormat.TRANSLUCENT);
         drawingParams.gravity=Gravity.TOP|Gravity.START;
         drawingParams.alpha=0.72f;
@@ -161,6 +161,7 @@ public final class PoolOverlayService extends Service {
     private void beginCalibration() {
         if(drawingView==null)return;
         drawingView.beginCalibration();
+        if(bubble!=null)bubble.setVisibility(android.view.View.GONE);
         setDrawingTouchEnabled(true);
         Toast.makeText(this,"المس زوايا القماش بالترتيب: أعلى اليسار، أعلى اليمين، أسفل اليمين، أسفل اليسار. اضغط مطولاً على 🎱 للإيقاف.",Toast.LENGTH_LONG).show();
     }
