@@ -61,6 +61,15 @@ public final class PoolCalibration {
         return map(forward, tableX, tableY);
     }
 
+    /** Allocation-free mapping for the per-pixel local detector. */
+    public void toScreen(double tableX,double tableY,float[] out) {
+        if(out==null||out.length<2)throw new IllegalArgumentException("out must contain x and y");
+        double d=forward[6]*tableX+forward[7]*tableY+1.0;
+        if(Math.abs(d)<1e-10){out[0]=Float.NaN;out[1]=Float.NaN;return;}
+        out[0]=(float)((forward[0]*tableX+forward[1]*tableY+forward[2])/d);
+        out[1]=(float)((forward[3]*tableX+forward[4]*tableY+forward[5])/d);
+    }
+
     public PointF toTable(double screenX, double screenY) {
         return map(inverse, screenX, screenY);
     }
