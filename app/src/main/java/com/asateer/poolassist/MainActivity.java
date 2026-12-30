@@ -37,8 +37,8 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Loads the live Alasater platform directly in WebView.
- * Native engine and waiting-notification bridges remain attached to the trusted
- * first-party page; ordinary site assets, APIs, and game WebSockets load normally.
+ * Keeps the platform's ordinary manual gameplay and waiting-notification bridge.
+ * Billiards guidance runs separately in PoolOverlayService; no chess engine is bundled.
  */
 public final class MainActivity extends Activity {
     private static final String TAG = "PoolAssistPRO";
@@ -51,7 +51,6 @@ public final class MainActivity extends Activity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private WebView webView;
-    private StockfishManager stockfishManager;
     private volatile boolean trustedPage;
 
     @Override
@@ -64,11 +63,6 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.rgb(14, 22, 33));
         getWindow().setNavigationBarColor(Color.rgb(8, 13, 19));
-        stockfishManager = new StockfishManager(this, javascript -> runOnUiThread(() -> {
-            if (webView != null && trustedPage) {
-                webView.evaluateJavascript(javascript, null);
-            }
-        }));
         createWebView();
 
         boolean restored = savedInstanceState != null
@@ -127,7 +121,6 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
-        webView.addJavascriptInterface(new StockfishJavascriptBridge(), "AndroidStockfish");
         webView.addJavascriptInterface(new WaitingMonitorJavascriptBridge(), "AndroidWaitingMonitor");
 
         CookieManager cookies = CookieManager.getInstance();
@@ -146,8 +139,6 @@ public final class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 trustedPage = isFirstParty(Uri.parse(url));
                 if (trustedPage) {
-                    injectChessMoveAdapter(view);
-                    injectStockfishUi(view);
                     injectWaitingMonitorBridge(view);
                     tryOpenPendingWaitingTable(0);
                 }
@@ -231,42 +222,8 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void injectChessMoveAdapter(WebView view) {
-        try {
-            view.evaluateJavascript(readAssetText("chess_move_adapter.js"), null);
-        } catch (IOException e) {
-            Log.e(TAG, "Could not inject live chess UCI adapter", e);
-        }
-    }
-
-    private void injectStockfishUi(WebView view) {
-        try {
-            view.evaluateJavascript(readAssetText("stockfish_ui.js"), null);
-        } catch (IOException e) {
-            Log.e(TAG, "Could not inject Stockfish controls", e);
-        }
-    }
-
     private boolean isTrustedPage() {
         return trustedPage && webView != null;
-    }
-
-    private final class StockfishJavascriptBridge {
-        @JavascriptInterface
-        public boolean isAvailable() {
-            return isTrustedPage() && stockfishManager != null && stockfishManager.isAvailable();
-        }
-
-        @JavascriptInterface
-        public long analyze(String fen, int depth) {
-            if (!isTrustedPage() || stockfishManager == null) return -1;
-            return stockfishManager.analyze(fen, depth);
-        }
-
-        @JavascriptInterface
-        public void stop() {
-            if (isTrustedPage() && stockfishManager != null) stockfishManager.stopSearch();
-        }
     }
 
     private void injectWaitingMonitorBridge(WebView view) {
@@ -403,10 +360,6 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         trustedPage = false;
-        if (stockfishManager != null) {
-            stockfishManager.close();
-            stockfishManager = null;
-        }
         if (webView != null) {
             try {
                 webView.stopLoading();
