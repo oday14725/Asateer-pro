@@ -11,6 +11,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -137,10 +139,26 @@ public final class PoolOverlayView extends View {
             paint.clearShadowLayer();
         }
 
+        Set<Integer> moved=new HashSet<>();
+        if(paths!=null)for(int i=0;i<paths.length();i++) {
+            JSONObject item=paths.optJSONObject(i);if(item==null)continue;
+            JSONArray points=item.optJSONArray("points");
+            if(points==null||points.length()<2)continue;
+            JSONObject first=points.optJSONObject(0);
+            if(first==null)continue;
+            for(int j=1;j<points.length();j++) {
+                JSONObject point=points.optJSONObject(j);if(point==null)continue;
+                double dx=point.optDouble("x",0)-first.optDouble("x",0);
+                double dy=point.optDouble("y",0)-first.optDouble("y",0);
+                if(dx*dx+dy*dy>4.0){moved.add(item.optInt("id",-1));break;}
+            }
+        }
+
         JSONArray finals=pred.optJSONArray("finalBalls");
         if(finals!=null)for(int i=0;i<finals.length();i++) {
             JSONObject ball=finals.optJSONObject(i);if(ball==null)continue;
             int id=ball.optInt("id",-1);
+            if(!moved.contains(id))continue;
             PointF p=calibration.toScreen(ball.optDouble("x",0),ball.optDouble("y",0));
             if(!Float.isFinite(p.x)||!Float.isFinite(p.y))continue;
             int color=colorFor(id);
