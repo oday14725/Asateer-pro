@@ -11,7 +11,6 @@ android {
             // Extract bundled executable to nativeLibraryDir. Android 10+ allows
             // execution of code packaged in the APK, unlike writable app data.
             useLegacyPackaging = true
-            keepDebugSymbols += "**/libstockfish.so"
         }
     }
     buildToolsVersion = "35.0.0"
@@ -21,8 +20,8 @@ android {
         applicationId = "com.asateer.poolassist.local"
         minSdk = 23
         targetSdk = 34
-        versionCode = 48
-        versionName = "5.8-independent-local-pool-overlay-v48"
+        versionCode = 49
+        versionName = "5.9-local-pool-overlay-no-chess-engine-v49"
     }
 
     buildTypes {
