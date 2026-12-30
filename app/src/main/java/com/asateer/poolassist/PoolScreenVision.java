@@ -14,7 +14,6 @@ public final class PoolScreenVision {
     private static final int GRID_W = 501;       // one sample every two physics units
     private static final int GRID_H = 251;
     private static final int GRID_N = GRID_W * GRID_H;
-    private static final double BALL_R = 17.0;
     private static final int[] PALETTE = {
             0xfff2aa0c, 0xff1d50b4, 0xfff20a18, 0xff5d2aa4,
             0xfff36000, 0xff0d8c3c, 0xff6b1d12
@@ -45,11 +44,12 @@ public final class PoolScreenVision {
         if (screen == null || width < 2 || height < 2 || screen.length < width*height || calibration == null) return result;
 
         byte[] classes = new byte[GRID_N];
+        float[] mapped=new float[2];
         for (int gy=0; gy<GRID_H; gy++) {
             double ty=gy*2.0;
             for (int gx=0; gx<GRID_W; gx++) {
-                PointF p=calibration.toScreen(gx*2.0,ty);
-                int sx=Math.round(p.x), sy=Math.round(p.y);
+                calibration.toScreen(gx*2.0,ty,mapped);
+                int sx=Math.round(mapped[0]), sy=Math.round(mapped[1]);
                 if (sx<0 || sy<0 || sx>=width || sy>=height) continue;
                 classes[gy*GRID_W+gx]=(byte)classify(screen[sy*width+sx]);
             }
@@ -119,7 +119,7 @@ public final class PoolScreenVision {
             addUnique(result.balls,new Ball(8,cx*2.0,cy*2.0),18.0);
         }
 
-        result.balls.sort((a,b)->Integer.compare(a.id,b.id));
+        java.util.Collections.sort(result.balls,(a,b)->Integer.compare(a.id,b.id));
         return result;
     }
 
@@ -201,14 +201,15 @@ public final class PoolScreenVision {
     private static void detectCueAxis(int[] screen,int width,int height,PoolCalibration cal,
                                       double cueX,double cueY,Result result) {
         int bestRun=0,bestStart=0;double bestAngle=0;
+        float[] mapped=new float[2];
         for(int degrees=0;degrees<360;degrees+=2) {
             double a=Math.toRadians(degrees),ux=Math.cos(a),uy=Math.sin(a);
             int run=0,runStart=0,longest=0,longestStart=0;
             for(int radius=22;radius<=390;radius+=3) {
                 boolean warm=false;
                 for(int offset=-5;offset<=5;offset+=5) {
-                    PointF p=cal.toScreen(cueX+ux*radius-uy*offset,cueY+uy*radius+ux*offset);
-                    int x=Math.round(p.x),y=Math.round(p.y);
+                    cal.toScreen(cueX+ux*radius-uy*offset,cueY+uy*radius+ux*offset,mapped);
+                    int x=Math.round(mapped[0]),y=Math.round(mapped[1]);
                     if(x>=0&&y>=0&&x<width&&y<height&&isCueShaft(screen[y*width+x])){warm=true;break;}
                 }
                 if(warm){if(run==0)runStart=radius;run++;if(run>longest){longest=run;longestStart=runStart;}}
