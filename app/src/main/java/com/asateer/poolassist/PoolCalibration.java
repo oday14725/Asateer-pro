@@ -22,8 +22,13 @@ public final class PoolCalibration {
         for (PointF q : p) {
             if (q == null || !Float.isFinite(q.x) || !Float.isFinite(q.y)) return null;
         }
+        // In portrait games the long side runs vertically. Rotate the mapping basis
+        // so the C++ engine's 1000-unit axis always follows the cloth's long side.
+        if (distance(p[0], p[3]) > distance(p[0], p[1])) {
+            PointF swap=p[1]; p[1]=p[3]; p[3]=swap;
+        }
         double area = polygonArea(p);
-        if (Math.abs(area) < 1000) return null;
+        if (Math.abs(area) < 1000 || !isConvex(p)) return null;
         double[] h = solve(p);
         return h == null ? null : new PoolCalibration(p, h);
     }
@@ -108,6 +113,22 @@ public final class PoolCalibration {
         double det=a*A+b*D+c*G;
         if (Math.abs(det) < 1e-12) throw new IllegalArgumentException("Invalid table calibration");
         return new double[]{A/det,B/det,C/det,D/det,E/det,F/det,G/det,H/det,I/det};
+    }
+
+    private static double distance(PointF a,PointF b) {
+        return Math.hypot((double)a.x-b.x,(double)a.y-b.y);
+    }
+
+    private static boolean isConvex(PointF[] p) {
+        double sign=0;
+        for(int i=0;i<4;i++) {
+            PointF a=p[i],b=p[(i+1)%4],c=p[(i+2)%4];
+            double cross=((double)b.x-a.x)*(c.y-b.y)-((double)b.y-a.y)*(c.x-b.x);
+            if(Math.abs(cross)<1e-3)return false;
+            if(sign==0)sign=Math.signum(cross);
+            else if(Math.signum(cross)!=sign)return false;
+        }
+        return true;
     }
 
     private static double polygonArea(PointF[] p) {
