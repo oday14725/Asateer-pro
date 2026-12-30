@@ -67,7 +67,7 @@ public final class PoolScreenVision {
             double bw=c.maxX-c.minX+1, bh=c.maxY-c.minY+1;
             double max=Math.max(bw,bh), min=Math.min(bw,bh);
             if (max<10 || max>25 || min<5 || min>24 || max/min>2.65 || c.count<24 || c.count>420) continue;
-            double cx=(c.minX+c.maxX)*1.0, cy=(c.minY+c.maxY)*1.0;
+            double cx=(c.minX+c.maxX)/2.0, cy=(c.minY+c.maxY)/2.0;
             double ratio=classFraction(classes,c.cls,cx,cy,8.5);
             // A solid has colour across most of its visible sphere; a stripe has a narrower band.
             boolean stripe=ratio<0.43;
@@ -92,7 +92,7 @@ public final class PoolScreenVision {
             if(score>cueScore) { cueScore=score; cue=c; }
         }
         if(cue!=null) {
-            double cx=(cue.minX+cue.maxX)*1.0, cy=(cue.minY+cue.maxY)*1.0;
+            double cx=(cue.minX+cue.maxX)/2.0, cy=(cue.minY+cue.maxY)/2.0;
             addUnique(result.balls,new Ball(0,cx*2.0,cy*2.0),18.0);
             result.cueFound=true;
             detectCueAxis(screen,width,height,calibration,cx*2.0,cy*2.0,result);
@@ -115,7 +115,7 @@ public final class PoolScreenVision {
             if(score>eightScore){eightScore=score;eight=c;}
         }
         if(eight!=null) {
-            double cx=(eight.minX+eight.maxX)*1.0,cy=(eight.minY+eight.maxY)*1.0;
+            double cx=(eight.minX+eight.maxX)/2.0,cy=(eight.minY+eight.maxY)/2.0;
             addUnique(result.balls,new Ball(8,cx*2.0,cy*2.0),18.0);
         }
 
@@ -185,8 +185,8 @@ public final class PoolScreenVision {
     private static void addUnique(List<Ball> balls,Ball next,double distance) {
         for(int i=0;i<balls.size();i++){
             Ball old=balls.get(i);
-            if(old.id==next.id && Math.hypot(old.x-next.x,old.y-next.y)<distance){
-                if(next.id==0 || next.id==8 || old.id==next.id)balls.set(i,next);
+            if(old.id==next.id){
+                if(Math.hypot(old.x-next.x,old.y-next.y)<distance)balls.set(i,next);
                 return;
             }
         }
