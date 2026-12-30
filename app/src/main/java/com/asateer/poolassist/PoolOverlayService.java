@@ -161,7 +161,8 @@ public final class PoolOverlayService extends Service {
         bubble.setOnLongClickListener(v->{stopSelf();return true;});
         bubbleParams=new WindowManager.LayoutParams(dp(54),dp(54),overlayType(),
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        |WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                        |WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        |WindowManager.LayoutParams.FLAG_SECURE,
                 PixelFormat.TRANSLUCENT);
         bubbleParams.gravity=Gravity.TOP|Gravity.END;
         bubbleParams.x=dp(12);bubbleParams.y=dp(120);
@@ -201,17 +202,23 @@ public final class PoolOverlayService extends Service {
     }
 
     private void restartScreenReader() {
-        if(projection==null||captureHandler==null)return;
+        if(projection==null||captureHandler==null||virtualDisplay==null)return;
         DisplayMetrics dm=new DisplayMetrics();
         windowManager.getDefaultDisplay().getRealMetrics(dm);
         boolean sizeChanged=dm.widthPixels!=captureWidth||dm.heightPixels!=captureHeight;
-        try{if(virtualDisplay!=null)virtualDisplay.release();}catch(Exception ignored){}
-        virtualDisplay=null;
-        try{if(imageReader!=null)imageReader.close();}catch(Exception ignored){}
-        imageReader=null;
-        lastFrameAt=0;
+        ImageReader replacement=null;
         try {
-            startScreenReader();
+            replacement=ImageReader.newInstance(dm.widthPixels,dm.heightPixels,PixelFormat.RGBA_8888,2);
+            replacement.setOnImageAvailableListener(this::onImageAvailable,captureHandler);
+            // Android 14 permits one VirtualDisplay per projection grant; resize and
+            // replace its surface instead of creating a second display on rotation.
+            virtualDisplay.resize(dm.widthPixels,dm.heightPixels,dm.densityDpi);
+            virtualDisplay.setSurface(replacement.getSurface());
+            ImageReader previous=imageReader;
+            imageReader=replacement;
+            captureWidth=dm.widthPixels;captureHeight=dm.heightPixels;
+            if(previous!=null)previous.close();
+            lastFrameAt=0;
             if(sizeChanged) {
                 calibration=null;
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove(KEY_CALIBRATION).apply();
@@ -221,24 +228,29 @@ public final class PoolOverlayService extends Service {
                 }
             }
         } catch(Exception e) {
+            if(replacement!=null)try{replacement.close();}catch(Exception ignored){}
             Log.e(TAG,"Could not resize local screen capture",e);
         }
     }
 
     private void onImageAvailable(ImageReader reader) {
         Image image=null;
+        boolean claimed=false;
         try {
             image=reader.acquireLatestImage();
             if(image==null)return;
             long now=System.currentTimeMillis();
             if(now-lastFrameAt<180||!processing.compareAndSet(false,true))return;
+            claimed=true;
             lastFrameAt=now;
             int width=image.getWidth(),height=image.getHeight();
             int[] pixels=copyRgba(image,width,height);
             image.close();image=null;
-            captureHandler.post(()->analyzeFrame(pixels,width,height));
+            if(!captureHandler.post(()->analyzeFrame(pixels,width,height)))processing.set(false);
+            else claimed=false;
         } catch(Exception e) {
             Log.w(TAG,"Screen frame skipped",e);
+            if(claimed)processing.set(false);
         } finally {
             if(image!=null)image.close();
         }
