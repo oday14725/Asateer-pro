@@ -21,8 +21,8 @@ android {
         applicationId = "com.asateer.poolassist.local"
         minSdk = 23
         targetSdk = 34
-        versionCode = 47
-        versionName = "5.7-live-site-pool-chess-v47-adapter-fix"
+        versionCode = 48
+        versionName = "5.8-independent-local-pool-overlay-v48"
     }
 
     buildTypes {
