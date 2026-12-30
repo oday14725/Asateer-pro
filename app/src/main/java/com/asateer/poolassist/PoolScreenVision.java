@@ -1,6 +1,5 @@
 package com.asateer.poolassist;
 
-import android.graphics.PointF;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -70,7 +69,7 @@ public final class PoolScreenVision {
             double cx=(c.minX+c.maxX)/2.0, cy=(c.minY+c.maxY)/2.0;
             double ratio=classFraction(classes,c.cls,cx,cy,8.5);
             // A solid has colour across most of its visible sphere; a stripe has a narrower band.
-            boolean stripe=ratio<0.43;
+            boolean stripe=ratio<0.48 || max/min>1.45;
             int id=c.cls+(stripe?8:0);
             addUnique(result.balls,new Ball(id,cx*2.0,cy*2.0),18.0);
         }
@@ -206,13 +205,24 @@ public final class PoolScreenVision {
             double a=Math.toRadians(degrees),ux=Math.cos(a),uy=Math.sin(a);
             int run=0,runStart=0,longest=0,longestStart=0;
             for(int radius=22;radius<=390;radius+=3) {
-                boolean warm=false;
-                for(int offset=-5;offset<=5;offset+=5) {
-                    cal.toScreen(cueX+ux*radius-uy*offset,cueY+uy*radius+ux*offset,mapped);
-                    int x=Math.round(mapped[0]),y=Math.round(mapped[1]);
-                    if(x>=0&&y>=0&&x<width&&y<height&&isCueShaft(screen[y*width+x])){warm=true;break;}
+                cal.toScreen(cueX+ux*radius,cueY+uy*radius,mapped);
+                int cx=Math.round(mapped[0]),cy=Math.round(mapped[1]);
+                boolean shaft=false;
+                if(cx>=0&&cy>=0&&cx<width&&cy<height) {
+                    int center=screen[cy*width+cx];
+                    shaft=isCueShaft(center);
+                    cal.toScreen(cueX+ux*radius-uy*10,cueY+uy*radius+ux*10,mapped);
+                    int lx=Math.round(mapped[0]),ly=Math.round(mapped[1]);
+                    cal.toScreen(cueX+ux*radius+uy*10,cueY+uy*radius-ux*10,mapped);
+                    int rx=Math.round(mapped[0]),ry=Math.round(mapped[1]);
+                    if(!shaft&&lx>=0&&ly>=0&&rx>=0&&ry>=0&&lx<width&&rx<width&&ly<height&&ry<height) {
+                        int left=screen[ly*width+lx],right=screen[ry*width+rx];
+                        // Also accept a thin custom-colour shaft by its local contrast against felt.
+                        shaft=rgbDistance(center,left)>48&&rgbDistance(center,right)>48
+                                &&rgbDistance(left,right)<110;
+                    }
                 }
-                if(warm){if(run==0)runStart=radius;run++;if(run>longest){longest=run;longestStart=runStart;}}
+                if(shaft){if(run==0)runStart=radius;run++;if(run>longest){longest=run;longestStart=runStart;}}
                 else run=0;
             }
             if(longest>bestRun){bestRun=longest;bestStart=longestStart;bestAngle=a;}
@@ -224,6 +234,11 @@ public final class PoolScreenVision {
         result.dy=-Math.sin(bestAngle);
         // No visible pull means full-strength preview, matching the prior mod's idle default.
         result.power=bestStart>32?clamp((bestStart-22.0)/90.0,0.1,1.0):1.0;
+    }
+
+    private static int rgbDistance(int a,int b) {
+        int dr=((a>>16)&255)-((b>>16)&255),dg=((a>>8)&255)-((b>>8)&255),db=(a&255)-(b&255);
+        return (int)Math.sqrt(dr*dr+dg*dg+db*db);
     }
 
     private static boolean isCueShaft(int argb) {
