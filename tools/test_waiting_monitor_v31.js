@@ -26,7 +26,7 @@ ok(/addEventListener\("platform:waiting"/.test(bridge) && /bridge\.waitingChange
 ok(/table_state_v31/.test(service) && /count > oldCount/.test(service), 'per-table occupancy changes are tracked and deduplicated');
 ok(/DISAPPEARED_NEAR_FULL/.test(service) && /oldCount == capacity - 1/.test(service), 'table disappearing with one seat left produces qualified status notification');
 ok(/"tawla"/.test(service) && /"backgammon"/.test(service) && /"billiards"/.test(service) && /"chess"/.test(service), 'supported waiting games include billiards, chess and backgammon aliases');
-ok(/versionCode = 47/.test(gradle), 'Android V47 build retains public waiting notifications');
+ok(/versionCode = 48/.test(gradle), 'Android V47 build retains public waiting notifications');
 ok(!/BuddyPresenceManager|configureBuddy|firebase|friend_presence_alerts/i.test(service + bridge) && !/BuddyPresenceManager|configureBuddy|showBuddySettingsDialog|Firebase|firebase/i.test(activity), 'waiting notification monitor contains no friend-link/Firebase implementation');
 
 // Behavioral model of the transition rules used by processTables().
