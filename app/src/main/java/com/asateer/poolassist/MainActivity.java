@@ -127,7 +127,6 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
-        webView.addJavascriptInterface(new NativePoolEngine(), "AndroidPoolEngine");
         webView.addJavascriptInterface(new StockfishJavascriptBridge(), "AndroidStockfish");
         webView.addJavascriptInterface(new WaitingMonitorJavascriptBridge(), "AndroidWaitingMonitor");
 
@@ -150,7 +149,6 @@ public final class MainActivity extends Activity {
                     injectChessMoveAdapter(view);
                     injectStockfishUi(view);
                     injectWaitingMonitorBridge(view);
-                    injectLiveBilliardsBridge(view);
                     tryOpenPendingWaitingTable(0);
                 }
             }
@@ -246,17 +244,6 @@ public final class MainActivity extends Activity {
             view.evaluateJavascript(readAssetText("stockfish_ui.js"), null);
         } catch (IOException e) {
             Log.e(TAG, "Could not inject Stockfish controls", e);
-        }
-    }
-
-    private void injectLiveBilliardsBridge(WebView view) {
-        try {
-            String assistant = readAssetText("live_billiards_assist.js");
-            String bridge = readAssetText("live_billiards_assist_bridge.js");
-            String script = "window.__asateerPoolAssistSource=" + JSONObject.quote(assistant) + ";\n" + bridge;
-            view.evaluateJavascript(script, null);
-        } catch (IOException e) {
-            Log.e(TAG, "Could not inject live billiards assistant bridge", e);
         }
     }
 
