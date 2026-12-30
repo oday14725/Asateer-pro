@@ -84,7 +84,7 @@ public final class PoolScreenVision {
             double bw=c.maxX-c.minX+1, bh=c.maxY-c.minY+1;
             double max=Math.max(bw,bh), min=Math.min(bw,bh);
             if(max<12 || max>24 || min<10 || max/min>1.65 || c.count<55 || c.count>500) continue;
-            double cx=(c.minX+c.maxX)*1.0, cy=(c.minY+c.maxY)*1.0;
+            double cx=(c.minX+c.maxX)/2.0, cy=(c.minY+c.maxY)/2.0;
             if(nearAny(result.balls,cx*2,cy*2,23)) continue;
             double ratio=classFraction(classes,9,cx,cy,8.5);
             if(ratio<0.52) continue;
@@ -107,7 +107,7 @@ public final class PoolScreenVision {
             double bw=c.maxX-c.minX+1,bh=c.maxY-c.minY+1;
             double max=Math.max(bw,bh),min=Math.min(bw,bh);
             if(max<11||max>24||min<10||max/min>1.55||c.count<48||c.count>480)continue;
-            double cx=(c.minX+c.maxX)*1.0,cy=(c.minY+c.maxY)*1.0;
+            double cx=(c.minX+c.maxX)/2.0,cy=(c.minY+c.maxY)/2.0;
             if(nearAny(result.balls,cx*2,cy*2,23))continue;
             double ratio=classFraction(classes,8,cx,cy,8.5);
             if(ratio<0.45)continue;
